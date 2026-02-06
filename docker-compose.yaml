@@ -1,0 +1,60 @@
+services:
+  coredns:
+    image: coredns/coredns:1.13.1
+
+    container_name: coredns
+
+    volumes:
+      - ./coredns:/etc/coredns/
+
+    command: -conf /etc/coredns/Corefile
+
+    # ports:
+      # - "8081"
+    # ports:
+      # - "8081:/udp"
+      # - "8081:53/tcp"
+
+    # links:
+    #   - grpc:grpc-hostname
+
+    # networks:
+    #   - coredns
+
+    network_mode: host
+
+  grpc:
+
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: dev
+
+    develop:
+      watch:
+        - path: .
+          action: rebuild
+
+    container_name: grpc
+
+    # ports:
+    #   - 8080
+    #   - 8082
+
+    # ports:
+    #   - 8080:8080
+    #   - 8082:8082
+
+    network_mode: host
+
+    # networks:
+    #   coredns:
+    #     ipv4_address: 172.20.0.2
+
+# networks:
+#   coredns:
+#     driver: host
+    # ipam:
+    #   config:
+    #     - subnet: 172.20.0.0/24
+    #       gateway: 172.20.0.1
