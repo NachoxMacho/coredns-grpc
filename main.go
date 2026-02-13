@@ -3,16 +3,20 @@ package main
 import (
 	"context"
 	"coredns/pb"
+	"coredns/pkg/config"
 	"errors"
 	"fmt"
 	"log/slog"
 	"net"
 	"net/http"
+	"net/netip"
 	"os"
 	"os/signal"
 	"syscall"
 	"time"
 
+	"codeberg.org/miekg/dns"
+	"codeberg.org/miekg/dns/rdata"
 	"github.com/grafana/pyroscope-go"
 	"google.golang.org/grpc"
 )
@@ -93,6 +97,8 @@ func run() error {
 		}()
 	}
 
+	Setup()
+
 	server := NewServer()
 
 	grpcServer := grpc.NewServer()
@@ -122,5 +128,34 @@ func run() error {
 
 	// Wait for the graceful shutdown to complete
 	<-done
+	return nil
+}
+
+func Setup() error {
+
+	k8sApiServerIP := os.Getenv("KUBERNETES_API_SERVER_IP_ADDRESS")
+	k8sApiServerDNSName := os.Getenv("KUBERNETES_API_SERVER_DNS_NAME")
+	parsedIP, err := netip.ParseAddr(k8sApiServerIP)
+	if err != nil {
+		return fmt.Errorf("failed to parse IP address: %w", err)
+	}
+
+	k8sDNSRecord := dns.A{
+		Hdr: dns.Header{
+			Name:  k8sApiServerDNSName,
+			Class: dns.ClassINET,
+			TTL:   30,
+		},
+		A: rdata.A{
+			Addr: parsedIP,
+		},
+	}
+
+	slog.Info("Adding record", slog.String("name", k8sApiServerDNSName), slog.String("ip", parsedIP.String()))
+	config.Put(&k8sDNSRecord)
+	duplicate := k8sDNSRecord.Clone().(*dns.A)
+	duplicate.A.Addr = netip.AddrFrom4([4]byte{127, 0, 0, 1})
+	config.Put(duplicate)
+
 	return nil
 }
