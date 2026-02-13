@@ -26,7 +26,7 @@ func (d *dnsServer) Query(ctx context.Context, in *pb.DnsPacket) (*pb.DnsPacket,
 	r := inMessage.Copy()
 
 	r.Authoritative = true
-	dnsutil.SetReply(r, inMessage)
+	r = dnsutil.SetReply(r, inMessage)
 
 	for _, q := range inMessage.Question {
 		slog.Info("Received query", "name", q.Header().Name, "class", dnsutil.ClassToString(q.Header().Class), "type", dnsutil.TypeToString(dns.RRToType(q)))
